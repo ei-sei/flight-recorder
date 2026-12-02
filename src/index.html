@@ -196,6 +196,13 @@
                 <svg class="transcript-copied-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" hidden>
                   <polyline points="20 6 9 17 4 12" />
                 </svg>
+                <!-- Pops up the moment the button is clicked, not on hover -
+                     a native title tooltip needs the pointer to sit still
+                     over the button for its own hover delay, which the
+                     pointer that just clicked it is never doing. role=status
+                     (aria-live=polite) announces it for a screen reader too,
+                     the same moment it appears visually. -->
+                <span class="transcript-copy-tip" role="status">Copied</span>
               </button>
             </div>
             <div class="transcript-empty" id="review-transcript-empty" hidden>

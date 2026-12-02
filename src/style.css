@@ -1874,6 +1874,36 @@ textarea {
   transition: opacity var(--ease), color var(--ease), border-color var(--ease), background-color var(--ease);
 }
 
+/* Pops up directly above the button the moment it's clicked - the same
+   "Copied" bubble a code block's own copy button shows, not the icon swap
+   alone. A native title tooltip only appears on hover after its own delay,
+   which never happens here: the pointer that triggers this has already
+   clicked, not paused in place waiting. */
+.transcript-copy-tip {
+  position: absolute;
+  bottom: calc(100% + 6px);
+  left: 50%;
+  z-index: 1;
+  transform: translateX(-50%) translateY(4px);
+  background-color: var(--bg-raised);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-sm);
+  padding: 4px 8px;
+  font-size: 11px;
+  font-family: var(--font-sans);
+  font-weight: normal;
+  color: var(--text-primary);
+  white-space: nowrap;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity var(--ease), transform var(--ease);
+}
+
+.transcript-copy-btn.copied .transcript-copy-tip {
+  opacity: 1;
+  transform: translateX(-50%) translateY(0);
+}
+
 .transcript-wrap:hover .transcript-copy-btn,
 .transcript-copy-btn:focus-visible,
 .transcript-copy-btn.copied {

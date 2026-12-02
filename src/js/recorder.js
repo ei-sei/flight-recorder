@@ -1207,9 +1207,13 @@ const transcriptCopiedIcon = reviewTranscriptCopyBtn.querySelector(".transcript-
 let transcriptCopiedResetTimer = null;
 
 // A hover-revealed icon button over the transcript, the same affordance a
-// code block's own copy button uses - swaps to a checkmark briefly, the
-// same feedback the About and Debug info copy buttons already give, rather
-// than a toast or any other new kind of confirmation.
+// code block's own copy button uses. On a real click, the icon swaps to a
+// checkmark AND a small "Copied" tip pops up above the button, the same
+// pairing VS Code's and GitHub's own copy buttons use - the checkmark alone
+// is easy to miss, and a native title tooltip only shows up on hover after
+// its own delay, which never applies here: the pointer that triggers this
+// just clicked, it isn't sitting still waiting. One class (.copied, on the
+// button) drives both the icon swap and the tip in CSS - see style.css.
 async function copyTranscript() {
   try {
     await navigator.clipboard.writeText(reviewTranscriptText.value);
@@ -1221,12 +1225,10 @@ async function copyTranscript() {
   reviewTranscriptCopyBtn.classList.add("copied");
   transcriptCopyIcon.hidden = true;
   transcriptCopiedIcon.hidden = false;
-  reviewTranscriptCopyBtn.title = "Copied";
   transcriptCopiedResetTimer = setTimeout(() => {
     reviewTranscriptCopyBtn.classList.remove("copied");
     transcriptCopyIcon.hidden = false;
     transcriptCopiedIcon.hidden = true;
-    reviewTranscriptCopyBtn.title = "Copy transcript";
   }, 1500);
 }
 
