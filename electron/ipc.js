@@ -108,5 +108,5 @@ export function registerIpc({ library, whisper, updater }) {
 
   // Updates
   handle("updater:check", () => updater.check());
-  handle("updater:install", () => updater.install());
+  handle("updater:install", (e) => updater.install((progress) => e.sender.send("shell-event", "update-download-progress", progress)));
 }

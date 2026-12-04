@@ -37,7 +37,7 @@ import {
   libraryDir,
 } from "./store.js";
 import { formatBytes, pluralise } from "./util.js";
-import { showAlert, showConfirm } from "./modal.js";
+import { showAlert, showConfirm, showProgress, setModalProgress } from "./modal.js";
 import { showContextMenu, hideContextMenu, isContextMenuVisible } from "./contextmenu.js";
 import {
   mkdir,
@@ -50,6 +50,7 @@ import {
   getBuildInfo,
   checkForUpdate,
   relaunch,
+  listen,
   minimizeWindow,
   toggleMaximizeWindow,
   closeWindow,
@@ -481,13 +482,39 @@ async function showUpdatesInfo() {
 
 // Both entry points to installing an update - the Help menu and the bell
 // popover - want the same thing: install, restart, and say so if it fails.
+// Shows progress throughout, the same reasoning as the speech model's own
+// download dialog: a multi-second download with nothing on screen is what
+// made this look frozen, not anything actually wrong.
 async function installUpdate(update) {
+  showProgress({
+    title: "Downloading update…",
+    message: "The app will restart once this finishes.",
+    percent: 0,
+  });
+
+  const unlisten = await listen("update-download-progress", (event) => {
+    const { percent, transferred, total, installing } = event.payload;
+    if (installing) {
+      setModalProgress({
+        title: "Installing update…",
+        message: "The app is restarting now - this window will close on its own.",
+      });
+      return;
+    }
+    setModalProgress({
+      percent,
+      detail: total ? `${formatBytes(transferred)} / ${formatBytes(total)}` : formatBytes(transferred),
+    });
+  });
+
   try {
     await update.downloadAndInstall();
   } catch (err) {
     console.error("Update install failed", err);
     await showAlert({ title: "Update failed", message: String(err?.message ?? err) });
     return;
+  } finally {
+    unlisten();
   }
   await relaunch();
 }

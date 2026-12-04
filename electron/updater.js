@@ -52,7 +52,14 @@ export function createUpdater() {
       return { version: verifiedVersion };
     },
 
-    async install() {
+    // onProgress, when given, is called with { percent, transferred, total }
+    // while the download runs, then once more with { installing: true } right
+    // before the window goes away - the same shape downloadModel() uses for
+    // the speech model, so the renderer drives both with one progress dialog.
+    // Without this the renderer had nothing to show for the whole download,
+    // which is most of what made an update "look like it crashed" - a window
+    // that's visibly doing nothing, then vanishes outright a while later.
+    async install(onProgress) {
       if (!verifiedVersion) throw new Error("Check for updates first.");
       // Installing in place on macOS needs an Apple-signed app, which this
       // isn't yet - so the download page opens instead.
@@ -60,7 +67,20 @@ export function createUpdater() {
         await shell.openExternal(`${RELEASES_URL}/latest`);
         return;
       }
-      await autoUpdater.downloadUpdate();
+      const onDownloadProgress = (progress) => {
+        onProgress?.({ percent: Math.round(progress.percent), transferred: progress.transferred, total: progress.total });
+      };
+      autoUpdater.on("download-progress", onDownloadProgress);
+      try {
+        await autoUpdater.downloadUpdate();
+      } finally {
+        autoUpdater.removeListener("download-progress", onDownloadProgress);
+      }
+      // Told explicitly, rather than left to guess from the window simply
+      // closing: between here and quitAndInstall() handing off to the new
+      // process, there's nothing left to show progress for, but there's also
+      // nothing on screen saying the app is about to disappear on purpose.
+      onProgress?.({ installing: true });
       // Quits, installs and starts the new version. On Linux .deb/.rpm
       // installs, the system asks for an admin password first.
       //

@@ -93,6 +93,16 @@ export function showAlert({ title, message, closeLabel = "Close" }) {
   return showConfirm({ title, message, confirmLabel: closeLabel, showCancel: false });
 }
 
+// Opens the dialog straight into progress mode, for a flow whose confirm
+// step already happened somewhere else (the "Update and restart" dialog, or
+// a notification's own button) - there's no second confirm to carry through
+// via keepOpenOnConfirm. setModalProgress drives it the same way afterward.
+export function showProgress({ title, message, percent, detail }) {
+  cancelBtn.hidden = true;
+  overlayEl.hidden = false;
+  setModalProgress({ title, message, percent, detail });
+}
+
 // Only valid right after a keepOpenOnConfirm-flavoured showConfirm() resolves
 // true - the overlay is still open at that point, with no listeners left on
 // it (showConfirm's cleanup already tore them down), so nothing but this
