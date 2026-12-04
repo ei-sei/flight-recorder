@@ -181,19 +181,30 @@ pub fn run_transcription(
     // timestamp tokens all sit beyond it in whisper's vocabulary layout.
     let eot = ctx.token_eot();
 
-    let num_segments = state.full_n_segments().map_err(|e| e.to_string())?;
+    // full_n_segments and the segment/token getters below used to return
+    // Result<_, WhisperError> apiece (whisper-rs 0.14); 0.16 redesigned this
+    // around WhisperSegment/WhisperToken wrapper objects fetched by index
+    // (get_segment/get_token, each Option, None past the end) instead of a
+    // flat call per field, and most of the plain numeric getters (segment
+    // and token counts, timestamps) no longer return a Result at all - there
+    // was nothing fallible left in them once the fallible indexing moved to
+    // get_segment/get_token themselves.
+    let num_segments = state.full_n_segments();
     let mut segments = Vec::with_capacity(num_segments as usize);
     for i in 0..num_segments {
-        let text = state.full_get_segment_text(i).map_err(|e| e.to_string())?;
+        let segment = state
+            .get_segment(i)
+            .ok_or_else(|| format!("segment {i} missing from whisper's own count"))?;
+        let text = segment.to_str().map_err(|e| e.to_string())?.to_string();
         if text.trim().is_empty() {
             continue;
         }
-        let words = words_in_segment(&state, i, eot)?;
+        let words = words_in_segment(&segment, eot)?;
         // whisper reports these in centiseconds.
         segments.push(TranscriptSegment {
             text,
-            start_ms: state.full_get_segment_t0(i).map_err(|e| e.to_string())? * 10,
-            end_ms: state.full_get_segment_t1(i).map_err(|e| e.to_string())? * 10,
+            start_ms: segment.start_timestamp() * 10,
+            end_ms: segment.end_timestamp() * 10,
             words,
         });
     }
@@ -207,28 +218,24 @@ pub fn run_transcription(
 // continues the current one. Special and timestamp tokens (id >= eot) carry
 // no transcript text and are dropped rather than merged in.
 fn words_in_segment(
-    state: &whisper_rs::WhisperState,
-    segment: i32,
-    eot: whisper_rs::WhisperToken,
+    segment: &whisper_rs::WhisperSegment,
+    eot: whisper_rs::WhisperTokenId,
 ) -> Result<Vec<Word>, String> {
-    let n_tokens = state.full_n_tokens(segment).map_err(|e| e.to_string())?;
+    let n_tokens = segment.n_tokens();
     let mut words: Vec<Word> = Vec::new();
     for j in 0..n_tokens {
-        let id = state
-            .full_get_token_id(segment, j)
-            .map_err(|e| e.to_string())?;
+        let token = segment
+            .get_token(j)
+            .ok_or_else(|| format!("token {j} missing from its segment's own count"))?;
+        let id = token.token_id();
         if id >= eot {
             continue;
         }
-        let text = state
-            .full_get_token_text_lossy(segment, j)
-            .map_err(|e| e.to_string())?;
+        let text = token.to_str_lossy().map_err(|e| e.to_string())?;
         if text.is_empty() {
             continue;
         }
-        let data = state
-            .full_get_token_data(segment, j)
-            .map_err(|e| e.to_string())?;
+        let data = token.token_data();
         // whisper reports these in centiseconds, same as segment times.
         let start_ms = data.t0 * 10;
         let end_ms = data.t1 * 10;

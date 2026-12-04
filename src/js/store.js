@@ -283,8 +283,9 @@ export async function setWpmEnabled(enabled) {
 // app-data directory, so the flag and the file it described could be removed
 // independently - and were. Deleting app data took the model but left the flag
 // saying it was present, which skipped the download confirmation dialog and
-// let the next recording pull 60MB down unannounced. The `whisper_model_present`
-// command asks the filesystem instead, which cannot disagree with itself.
+// let the next recording pull the whole model down unannounced. The
+// `whisper_model_present` command asks the filesystem instead, which cannot
+// disagree with itself.
 
 export async function getRecordingSettings() {
   const store = await getStore();

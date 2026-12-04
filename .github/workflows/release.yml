@@ -149,7 +149,7 @@ jobs:
           # suffix whenever whisper.cpp's CMake options change: its build
           # script only re-runs when wrapper.h changes, so a cached build
           # keeps whatever flags it was first compiled with.
-          key: ${{ matrix.platform }}-electron-1
+          key: ${{ matrix.platform }}-electron-2
           # Saves the cache even when the build fails. GitHub scopes cache
           # reads to the current ref, so a tag's cache is only ever readable
           # by another run on that same tag - which is exactly what a retry

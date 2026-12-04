@@ -13,10 +13,20 @@ rustflags = ["-lc++", "-lframework=Accelerate"]
 rustflags = ["-C", "target-feature=+crt-static"]
 
 # Stops whisper.cpp being compiled for the build machine's CPU, which shipped
-# AVX-512 code that crashes most users' CPUs - see ggml-portable.cmake. Set
-# here rather than in the workflows so local builds get it too. Relative to
-# native/, the directory containing this .cargo folder - which is also why
-# cargo has to be run from native/, not with --manifest-path from elsewhere:
-# cargo finds this file by walking up from the current directory.
+# AVX-512 code that crashes most users' CPUs (an i7-6700; every AMD chip
+# before Zen 4; every consumer Intel from 12th gen on) - SIGILL in
+# ggml_vec_dot_f16 the moment transcription started, with nothing logged, the
+# process just gone. ggml defaults GGML_NATIVE to ON (-march=native, tuned to
+# whatever CPU the *build machine* has - GitHub's runners are AVX-512 Xeons).
+# Set here rather than in the workflows so local builds get it too.
+#
+# A plain env var works directly as of whisper-rs-sys 0.15 (whisper-rs 0.16):
+# its build.rs forwards any GGML_*-prefixed var straight to CMake's initial
+# cache, which - same as the CACHE...FORCE a hand-written CMake script would
+# need - wins over ggml's own option(GGML_NATIVE ON) default. Before 0.15,
+# whisper-rs-sys only forwarded WHISPER_*/CMAKE_* vars, so this used an
+# indirect ggml-portable.cmake loaded via CMAKE_PROJECT_INCLUDE_BEFORE
+# instead; that file and this comment's reasoning for it are gone along with
+# the 0.14 pin, not just unused.
 [env]
-CMAKE_PROJECT_INCLUDE_BEFORE = { value = "ggml-portable.cmake", relative = true }
+GGML_NATIVE = "OFF"

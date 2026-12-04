@@ -14,15 +14,25 @@ import path from "node:path";
 import { Readable, Transform } from "node:stream";
 import { pipeline } from "node:stream/promises";
 
-export const MODEL_FILENAME = "ggml-base.en-q5_1.bin";
+export const MODEL_FILENAME = "ggml-base.en-q8_0.bin";
+
+// Superseded by MODEL_FILENAME above - q5_1 to q8_0, same base.en tier, less
+// aggressive quantization for better accuracy at a modest size increase
+// (60MB -> 82MB). Kept only so downloadModel() can clean up the old file
+// once the new one is confirmed in place; nothing else reads it, and an
+// install that still only has this one correctly reports the model as not
+// present, the same path already handled for a model deleted by hand.
+export const OLD_MODEL_FILENAME = "ggml-base.en-q5_1.bin";
 
 // Pinned, so a truncated, corrupted or substituted download is refused before
-// whisper.cpp - C++ parsing a 60MB binary - ever opens it. Values are Hugging
-// Face's own LFS record for the file.
+// whisper.cpp - C++ parsing an 82MB binary - ever opens it. Values are
+// Hugging Face's own LFS record for the file, independently re-verified by
+// downloading it and hashing it directly rather than trusting the record
+// alone.
 const MODEL = {
-  url: "https://huggingface.co/ggerganov/whisper.cpp/resolve/main/ggml-base.en-q5_1.bin",
-  sha256: "4baf70dd0d7c4247ba2b81fafd9c01005ac77c2f9ef064e00dcf195d0e2fdd2f",
-  bytes: 59_721_011,
+  url: "https://huggingface.co/ggerganov/whisper.cpp/resolve/main/ggml-base.en-q8_0.bin",
+  sha256: "a4d4a0768075e13cfd7e19df3ae2dbc4a68d37d36a7dad45e8410c9a34f8c87e",
+  bytes: 81_781_811,
 };
 
 const MISSING_MODEL_ERROR =
@@ -130,8 +140,11 @@ export function createWhisper({ modelDir, helperPath, library, model = MODEL }) 
         throw new Error("the downloaded speech model wasn't the expected file - try again");
       }
       await fsp.rename(partPath, modelPath);
+      // Only once the new model is actually in place - never the other way
+      // around, which could leave a moment with neither file present.
+      await fsp.rm(path.join(modelDir, OLD_MODEL_FILENAME), { force: true });
     } catch (err) {
-      // A failed download would otherwise leave up to 60MB behind that
+      // A failed download would otherwise leave up to 82MB behind that
       // nothing reads, since the retry starts over.
       await fsp.rm(partPath, { force: true });
       throw controller.signal.aborted && controller.signal.reason instanceof Error ? controller.signal.reason : err;
@@ -141,7 +154,7 @@ export function createWhisper({ modelDir, helperPath, library, model = MODEL }) 
   }
 
   // The only place the model is ever fetched. transcribe() never downloads -
-  // a recording must not pull 60MB on its own on a device where nobody agreed
+  // a recording must not pull 82MB on its own on a device where nobody agreed
   // to it.
   function downloadModel(onProgress) {
     download ??= (async () => {

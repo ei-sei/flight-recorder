@@ -6,7 +6,7 @@ import http from "node:http";
 import os from "node:os";
 import path from "node:path";
 
-import { createWhisper, MODEL_FILENAME } from "./whisper.js";
+import { createWhisper, MODEL_FILENAME, OLD_MODEL_FILENAME } from "./whisper.js";
 import { createLibrary } from "./library.js";
 
 // The fake helpers are shell scripts.
@@ -81,6 +81,23 @@ test("downloads, verifies and reports progress", { skip }, async () => {
   await whisper.downloadModel((p) => progress.push(p));
   assert.equal(await whisper.modelPresent(), true);
   assert.deepEqual(progress.at(-1), { downloaded: good.length, total: good.length });
+  assert.deepEqual(await fs.readdir(modelDir), [MODEL_FILENAME]);
+});
+
+test("a stale old-named model is cleaned up once the new one lands", { skip }, async () => {
+  await fs.mkdir(modelDir, { recursive: true });
+  await fs.writeFile(path.join(modelDir, OLD_MODEL_FILENAME), "the previous model, q5_1");
+  const whisper = createWhisper({ modelDir, helperPath: "/nonexistent", library, model: goodModel(`${base}/model`) });
+  // Reads as not present under the model's current name - same as any other
+  // missing-model case, not a special one; this is what makes
+  // getAttempts/getRecordingSettings's WPM check degrade gracefully (turns
+  // WPM off once, same as if app-data had been cleared by hand) rather than
+  // needing to know an upgrade happened.
+  assert.equal(await whisper.modelPresent(), false);
+  await whisper.downloadModel();
+  assert.equal(await whisper.modelPresent(), true);
+  // Only afterward, and only the stale file - never leaves a moment with
+  // neither present.
   assert.deepEqual(await fs.readdir(modelDir), [MODEL_FILENAME]);
 });
 

@@ -8,7 +8,7 @@ import path from "node:path";
 import { _electron as electron } from "playwright-core";
 
 export const repo = path.join(import.meta.dirname, "..", "..");
-export const MODEL_FILE = "ggml-base.en-q5_1.bin";
+export const MODEL_FILE = "ggml-base.en-q8_0.bin";
 
 // ffmpeg is the odd one out: it takes -version, and fails on --version.
 export function has(command) {

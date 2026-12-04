@@ -1666,7 +1666,7 @@ async function initWpmToggle() {
       const confirmed = await showConfirm({
         title: "Download speech model?",
         message:
-          "Speech pace (WPM) needs a one-time ~60MB download (a local speech-to-text model). After that, it runs fully on this device - nothing is uploaded per recording.",
+          "Speech pace (WPM) needs a one-time ~80MB download (a local speech-to-text model). After that, it runs fully on this device - nothing is uploaded per recording.",
         confirmLabel: "Download",
         keepOpenOnConfirm: true,
       });

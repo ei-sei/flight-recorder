@@ -4,7 +4,7 @@
 // transcript. `npm run test:e2e`; CI runs it under xvfb on Linux and
 // directly on Windows and macOS.
 //
-//   FR_E2E_MODEL=/path/to/ggml-base.en-q5_1.bin  also test transcription
+//   FR_E2E_MODEL=/path/to/ggml-base.en-q8_0.bin  also test transcription
 //
 // Uses a throwaway library and data folder - never the user's own.
 

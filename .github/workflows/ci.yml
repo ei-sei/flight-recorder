@@ -68,8 +68,9 @@ jobs:
           workspaces: native
           # whisper-rs-sys's build script only re-runs when its wrapper.h
           # changes, so a cached whisper.cpp survives CMake option changes.
-          # Bump this key whenever those options change (native/ggml-portable.cmake).
-          key: electron-1
+          # Bump this key whenever those options change (the [env] section of
+          # native/.cargo/config.toml, principally GGML_NATIVE).
+          key: electron-2
           # A clippy or fmt failure shouldn't throw away a full dependency
           # build - the next push would otherwise start cold.
           cache-on-failure: true
@@ -97,28 +98,28 @@ jobs:
       - name: whisper.cpp contains no AVX-512
         run: .github/scripts/check-no-avx512.sh native/target/release/fr-whisper
 
-      # Cached by its hash, so the 60MB download happens once rather than on
+      # Cached by its hash, so the 82MB download happens once rather than on
       # every push, and checked against that hash either way.
       - name: cache the speech model
         uses: actions/cache@v6
         with:
           path: ~/.cache/fr-e2e-model
-          key: whisper-model-4baf70dd0d7c4247
+          key: whisper-model-a4d4a0768075e13c
 
       - name: fetch the speech model
         run: |
-          model=~/.cache/fr-e2e-model/ggml-base.en-q5_1.bin
+          model=~/.cache/fr-e2e-model/ggml-base.en-q8_0.bin
           if [ ! -f "$model" ]; then
             mkdir -p "$(dirname "$model")"
-            curl -fsSL -o "$model" https://huggingface.co/ggerganov/whisper.cpp/resolve/main/ggml-base.en-q5_1.bin
+            curl -fsSL -o "$model" https://huggingface.co/ggerganov/whisper.cpp/resolve/main/ggml-base.en-q8_0.bin
           fi
-          echo "4baf70dd0d7c4247ba2b81fafd9c01005ac77c2f9ef064e00dcf195d0e2fdd2f  $model" | sha256sum -c
+          echo "a4d4a0768075e13cfd7e19df3ae2dbc4a68d37d36a7dad45e8410c9a34f8c87e  $model" | sha256sum -c
 
       # The whole path through the real UI - record, save, transcribe, play
       # back, and no network traffic - with Chromium's fake camera and an
       # espeak sentence as the microphone. See test/e2e/record.e2e.js.
       - name: end-to-end test
-        run: FR_E2E_MODEL=~/.cache/fr-e2e-model/ggml-base.en-q5_1.bin xvfb-run -a npm run test:e2e
+        run: FR_E2E_MODEL=~/.cache/fr-e2e-model/ggml-base.en-q8_0.bin xvfb-run -a npm run test:e2e
 
       # Updates only run in an installed build, so the end-to-end test can't
       # see what they touch. This runs the real AppImage on a fresh profile
