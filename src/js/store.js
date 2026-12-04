@@ -13,6 +13,14 @@ const DEFAULT_CATEGORY_NAME = "General";
 // left for the user to add themselves.
 const STAPLE_QUESTION_TEXT = "Tell me about yourself.";
 
+// Copied along with the transcript (see copyTranscript in recorder.js) when
+// Settings' "Transcript prompt" toggle is on, so pasting a transcript into
+// an AI for feedback doesn't read its known rough edges as something they
+// weren't: a transcript word-for-word can under-represent fillers, and an
+// "…" is a real measured pause, not missing or uncertain text.
+const DEFAULT_TRANSCRIPT_PROMPT =
+  'This is an auto-transcribed answer from a practice interview recording, transcribed locally by Whisper. It is not a perfect verbatim transcript: filler words ("um", "uh") are often missed or inconsistent — a low count doesn\'t mean none were said. A "…" marks a real, measured pause in speech, not missing or uncertain text. Please take both of those into account when analysing it.';
+
 const FOLDER_README = `This folder is managed by Flight Recorder - your practice recordings and data live here.
 
 - library.json holds your questions, attempts, notes and scores. Don't rename it or edit it by hand.
@@ -354,6 +362,36 @@ export async function getPrepNotesHeight() {
 export async function setPrepNotesHeight(height) {
   const store = await getStore();
   await store.set("prepNotesHeight", height);
+  await store.save();
+}
+
+// On by default - the point of the toggle is to let it be switched off
+// without losing the text underneath, for the times it isn't wanted, not to
+// start everyone off having to turn it on.
+export async function getTranscriptPromptEnabled() {
+  const store = await getStore();
+  const value = await store.get("transcriptPromptEnabled");
+  return value ?? true;
+}
+
+export async function setTranscriptPromptEnabled(enabled) {
+  const store = await getStore();
+  await store.set("transcriptPromptEnabled", enabled);
+  await store.save();
+}
+
+// The toggle and the text are deliberately separate settings (not one
+// nullable string that means "off" when empty) - clearing the text to turn
+// it off would lose whatever was written there the moment it's wanted again.
+export async function getTranscriptPromptText() {
+  const store = await getStore();
+  const value = await store.get("transcriptPromptText");
+  return value ?? DEFAULT_TRANSCRIPT_PROMPT;
+}
+
+export async function setTranscriptPromptText(text) {
+  const store = await getStore();
+  await store.set("transcriptPromptText", text);
   await store.save();
 }
 

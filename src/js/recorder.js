@@ -19,6 +19,10 @@ import {
 import {
   getWpmEnabled,
   setWpmEnabled,
+  getTranscriptPromptEnabled,
+  setTranscriptPromptEnabled,
+  getTranscriptPromptText,
+  setTranscriptPromptText,
   getRecordingSettings,
   saveRecordingSettings,
   getPrepNotesCollapsed,
@@ -71,6 +75,8 @@ const waveformCtx = waveformCanvasEl.getContext("2d");
 const readoutDelayEl = document.getElementById("readout-delay");
 const wpmToggleInput = document.getElementById("wpm-toggle-input");
 const wpmToggleHint = document.getElementById("wpm-toggle-hint");
+const transcriptPromptToggleInput = document.getElementById("transcript-prompt-toggle-input");
+const transcriptPromptTextInput = document.getElementById("transcript-prompt-text");
 
 
 // Absolute mic levels vary hugely between a close headset and a laptop's
@@ -159,6 +165,8 @@ let hiddenSinceTs = null;
 let waveformStrokeStyle = "#4c7cf6";
 
 let wpmEnabled = false;
+let transcriptPromptEnabled = true;
+let transcriptPromptText = "";
 let prepNotesCollapsed = false;
 let prepNotesHeight = 0;
 
@@ -1214,9 +1222,29 @@ let transcriptCopiedResetTimer = null;
 // its own delay, which never applies here: the pointer that triggers this
 // just clicked, it isn't sitting still waiting. One class (.copied, on the
 // button) drives both the icon swap and the tip in CSS - see style.css.
+// Prepended ahead of the transcript when Settings' "Transcript prompt"
+// toggle is on - an empty prompt (the field cleared, not just the toggle
+// off) copies the plain transcript too, same as if the feature didn't
+// exist, rather than a stray blank line and label above it.
+//
+// Reads the setting fresh from the store rather than the module-level
+// transcriptPromptEnabled/transcriptPromptText (which exist only to drive
+// the Settings toggle and textarea themselves) - those are only ever set by
+// initTranscriptPromptToggle(), an independent async init with no ordering
+// guarantee relative to this. Copy is a rare, deliberate click, not a tight
+// loop, so the extra read costs nothing - the same reasoning
+// whisper:present is asked of the filesystem every time rather than trusted
+// from a cached flag.
+async function transcriptForClipboard() {
+  const enabled = await getTranscriptPromptEnabled();
+  const prompt = enabled ? (await getTranscriptPromptText()).trim() : "";
+  if (!prompt) return reviewTranscriptText.value;
+  return `${prompt}\n\nTranscript:\n${reviewTranscriptText.value}`;
+}
+
 async function copyTranscript() {
   try {
-    await navigator.clipboard.writeText(reviewTranscriptText.value);
+    await navigator.clipboard.writeText(await transcriptForClipboard());
   } catch (err) {
     console.error("Failed to copy transcript", err);
     return;
@@ -1727,6 +1755,29 @@ async function initWpmToggle() {
   });
 }
 
+// The toggle and the text are independent settings on purpose (see store.js)
+// - flipping the toggle off never touches the saved text, so turning it back
+// on doesn't mean re-typing it.
+async function initTranscriptPromptToggle() {
+  [transcriptPromptEnabled, transcriptPromptText] = await Promise.all([
+    getTranscriptPromptEnabled(),
+    getTranscriptPromptText(),
+  ]);
+  transcriptPromptToggleInput.checked = transcriptPromptEnabled;
+  transcriptPromptTextInput.value = transcriptPromptText;
+  transcriptPromptTextInput.disabled = !transcriptPromptEnabled;
+
+  transcriptPromptToggleInput.addEventListener("change", () => {
+    transcriptPromptEnabled = transcriptPromptToggleInput.checked;
+    transcriptPromptTextInput.disabled = !transcriptPromptEnabled;
+    setTranscriptPromptEnabled(transcriptPromptEnabled);
+  });
+  transcriptPromptTextInput.addEventListener("blur", () => {
+    transcriptPromptText = transcriptPromptTextInput.value;
+    setTranscriptPromptText(transcriptPromptText);
+  });
+}
+
 export async function initRecorder(options = {}) {
   onRecordingComplete = options.onRecordingComplete ?? (() => {});
   getSelectedQuestion = options.getSelectedQuestion ?? (() => null);
@@ -1759,7 +1810,7 @@ export async function initRecorder(options = {}) {
   // Independent store reads, so they overlap. initPrepNotesToggle stays
   // sequential after the resize init: it applies the drawer height that
   // initPrepNotesResize loads, so it has to see the loaded value.
-  await Promise.all([initWpmToggle(), initPrepNotesResize()]);
+  await Promise.all([initWpmToggle(), initTranscriptPromptToggle(), initPrepNotesResize()]);
   await initPrepNotesToggle();
 
   // Restore last session's camera state - but only ever from here, once, at

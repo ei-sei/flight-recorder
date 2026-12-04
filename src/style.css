@@ -1837,7 +1837,15 @@ textarea {
   padding: 7px 9px;
   resize: none;
   overflow: hidden;
-  transition: border-color var(--ease), box-shadow var(--ease);
+  transition: border-color var(--ease), box-shadow var(--ease), opacity var(--ease);
+}
+
+/* Transcript prompt text, while its own toggle is off - still visible and
+   still saved, the same "dimmed, not hidden" treatment .btn:disabled uses,
+   so turning the toggle back on doesn't feel like the text went anywhere. */
+.notes-input:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
 }
 
 .transcript-wrap {
