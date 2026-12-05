@@ -22,5 +22,8 @@
   },
   "dependencies": {
     "electron-updater": "6.8.11"
+  },
+  "overrides": {
+    "tar": "^8.1.3"
   }
 }
