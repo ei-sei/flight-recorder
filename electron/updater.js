@@ -89,6 +89,17 @@ export function createUpdater() {
       // held and quit straight away, leaving the user with no app. So the
       // window goes first (freeing the camera too) and the lock is let go
       // before handing over.
+      //
+      // main.js's own "window-all-closed" handler normally calls app.quit()
+      // once every window is gone - which destroying them here would trigger
+      // immediately, racing quitAndInstall()'s own install-then-quit sequence
+      // (BaseUpdater.quitAndInstall() replaces the file and spawns the new
+      // process *synchronously*, then quits on a later tick). Losing that
+      // race meant this app.quit() could tear the process down before the
+      // new one was ever spawned - closed, and never reopened. Setting this
+      // flag first tells that handler to stand down, so quitAndInstall() is
+      // the only thing that quits the app from here on.
+      app.isQuittingForUpdate = true;
       setImmediate(() => {
         for (const win of BrowserWindow.getAllWindows()) win.destroy();
         app.releaseSingleInstanceLock();

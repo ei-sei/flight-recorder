@@ -142,7 +142,12 @@ function start() {
     mainWindow.loadURL(`${APP_ORIGIN}/index.html`);
   });
 
-  app.on("window-all-closed", () => app.quit());
+  // Skipped mid-update: see the comment on app.isQuittingForUpdate in
+  // updater.js - quitAndInstall() has to be the only thing quitting the app
+  // at that point, or the two can race and the app never comes back.
+  app.on("window-all-closed", () => {
+    if (!app.isQuittingForUpdate) app.quit();
+  });
 }
 
 if (!relaunchIfNeeded()) start();
