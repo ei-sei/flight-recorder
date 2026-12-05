@@ -76,35 +76,51 @@ export function createUpdater() {
       } finally {
         autoUpdater.removeListener("download-progress", onDownloadProgress);
       }
-      // Told explicitly, rather than left to guess from the window simply
-      // closing: between here and quitAndInstall() handing off to the new
-      // process, there's nothing left to show progress for, but there's also
-      // nothing on screen saying the app is about to disappear on purpose.
-      onProgress?.({ installing: true });
-      // Quits, installs and starts the new version. On Linux .deb/.rpm
-      // installs, the system asks for an admin password first.
-      //
-      // For an AppImage, electron-updater starts the new version *before*
-      // this one has quit - which would find the single-instance lock still
-      // held and quit straight away, leaving the user with no app. So the
-      // window goes first (freeing the camera too) and the lock is let go
-      // before handing over.
-      //
-      // main.js's own "window-all-closed" handler normally calls app.quit()
-      // once every window is gone - which destroying them here would trigger
-      // immediately, racing quitAndInstall()'s own install-then-quit sequence
-      // (BaseUpdater.quitAndInstall() replaces the file and spawns the new
-      // process *synchronously*, then quits on a later tick). Losing that
-      // race meant this app.quit() could tear the process down before the
-      // new one was ever spawned - closed, and never reopened. Setting this
-      // flag first tells that handler to stand down, so quitAndInstall() is
-      // the only thing that quits the app from here on.
-      app.isQuittingForUpdate = true;
-      setImmediate(() => {
-        for (const win of BrowserWindow.getAllWindows()) win.destroy();
-        app.releaseSingleInstanceLock();
-        autoUpdater.quitAndInstall(true, true);
+      // Only an AppImage needs the window gone and the lock released before
+      // quitAndInstall() - that updater starts the new process *itself*,
+      // before this one has quit, which would otherwise find the single-
+      // instance lock still held and quit straight away, leaving no app
+      // running at all. A .deb/.rpm install is nothing like that: it shells
+      // out to dnf/apt (via pkexec - a real password prompt) and only calls
+      // app.relaunch() once that finishes, so there's no pre-quit race to
+      // protect against. Destroying the window first there just made an
+      // install that can take a while, and can need a password typed into a
+      // system dialog, look exactly like the app had crashed - gone, with
+      // nothing left on screen explaining why.
+      const isAppImage = Boolean(process.env.APPIMAGE);
+      onProgress?.({
+        installing: true,
+        // The pkexec/sudo prompt is a real system dialog - easy to miss if
+        // nothing warned it was coming, since the window behind it stops
+        // responding (the install itself blocks this process) until it's
+        // answered.
+        message: isAppImage
+          ? undefined
+          : "Installing update… you may be asked for your password to finish installing it.",
       });
+      if (isAppImage) {
+        // main.js's own "window-all-closed" handler normally calls
+        // app.quit() once every window is gone - which destroying them here
+        // would trigger immediately, racing quitAndInstall()'s own install-
+        // then-quit sequence (BaseUpdater.quitAndInstall() replaces the file
+        // and spawns the new process *synchronously*, then quits on a later
+        // tick). Losing that race meant this app.quit() could tear the
+        // process down before the new one was ever spawned - closed, and
+        // never reopened. Setting this flag first tells that handler to
+        // stand down, so quitAndInstall() is the only thing that quits the
+        // app from here on.
+        app.isQuittingForUpdate = true;
+        setImmediate(() => {
+          for (const win of BrowserWindow.getAllWindows()) win.destroy();
+          app.releaseSingleInstanceLock();
+          autoUpdater.quitAndInstall(true, true);
+        });
+      } else {
+        // Left running (and visible) through the install - see above. Once
+        // it's done, quitAndInstall() calls app.relaunch() then app.quit()
+        // itself, which closes this window normally.
+        autoUpdater.quitAndInstall(true, true);
+      }
     },
   };
 }

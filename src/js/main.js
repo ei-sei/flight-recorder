@@ -493,11 +493,15 @@ async function installUpdate(update) {
   });
 
   const unlisten = await listen("update-download-progress", (event) => {
-    const { percent, transferred, total, installing } = event.payload;
+    const { percent, transferred, total, installing, message } = event.payload;
     if (installing) {
       setModalProgress({
         title: "Installing update…",
-        message: "The app is restarting now - this window will close on its own.",
+        // A .deb/.rpm install can block on a real password prompt before it
+        // restarts - message says so instead of leaving the window looking
+        // frozen with no explanation. An AppImage has no such prompt and
+        // restarts right away, so it keeps the plain default message.
+        message: message ?? "The app is restarting now - this window will close on its own.",
       });
       return;
     }
