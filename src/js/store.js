@@ -365,13 +365,14 @@ export async function setPrepNotesHeight(height) {
   await store.save();
 }
 
-// On by default - the point of the toggle is to let it be switched off
-// without losing the text underneath, for the times it isn't wanted, not to
-// start everyone off having to turn it on.
+// Off by default - a fresh install shouldn't start out prepending text to
+// every copy nobody asked for. The toggle still exists so it can be turned
+// on once and left there without losing the text underneath when it's
+// switched off again.
 export async function getTranscriptPromptEnabled() {
   const store = await getStore();
   const value = await store.get("transcriptPromptEnabled");
-  return value ?? true;
+  return value ?? false;
 }
 
 export async function setTranscriptPromptEnabled(enabled) {

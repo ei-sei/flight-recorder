@@ -165,7 +165,7 @@ let hiddenSinceTs = null;
 let waveformStrokeStyle = "#4c7cf6";
 
 let wpmEnabled = false;
-let transcriptPromptEnabled = true;
+let transcriptPromptEnabled = false;
 let transcriptPromptText = "";
 let prepNotesCollapsed = false;
 let prepNotesHeight = 0;
