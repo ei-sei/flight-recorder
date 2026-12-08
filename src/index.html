@@ -335,18 +335,18 @@
           </label>
           <div class="toggle-copy">
             <span class="toggle-label">
-              Speech pace (WPM)
+              Transcribe
               <span
                 class="settings-info"
                 tabindex="0"
                 role="note"
-                title="Off by default. When on, your recording is transcribed on this device after you stop it, to measure words per minute and save a transcript you can review afterwards. Needs a one-time ~80MB model download; nothing is uploaded."
+                title="When on, your recording is transcribed on this device after you stop it, giving you a transcript to review and a words-per-minute estimate. Needs a one-time ~80MB model download; nothing is uploaded."
                 ><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10" /><line x1="12" y1="16" x2="12" y2="12" /><line x1="12" y1="8" x2="12.01" y2="8" /></svg></span
               >
             </span>
             <!-- Kept as its own element because recorder.js writes download
                  progress into it, not just this static line. -->
-            <span class="toggle-hint" id="wpm-toggle-hint">Measure your speaking pace after recording.</span>
+            <span class="toggle-hint" id="wpm-toggle-hint">Transcribe your recording after you stop, with a speaking-pace estimate.</span>
           </div>
         </div>
 
@@ -356,16 +356,7 @@
             <span class="switch-track"><span class="switch-thumb"></span></span>
           </label>
           <div class="toggle-copy">
-            <span class="toggle-label">
-              Transcript prompt
-              <span
-                class="settings-info"
-                tabindex="0"
-                role="note"
-                title="Copies a short note along with the transcript, explaining that filler words may be missed and “…” marks a real measured pause - useful if you paste it into an AI for feedback. Turning this off keeps the text below for next time, rather than clearing it."
-                ><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10" /><line x1="12" y1="16" x2="12" y2="12" /><line x1="12" y1="8" x2="12.01" y2="8" /></svg></span
-              >
-            </span>
+            <span class="toggle-label">Transcript prompt</span>
             <span class="toggle-hint">Copied along with the transcript.</span>
           </div>
         </div>

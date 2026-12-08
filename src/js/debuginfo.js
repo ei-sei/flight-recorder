@@ -81,7 +81,7 @@ export async function buildDebugReport() {
     ...(system.display ? [["Display", system.display]] : []),
     ["Graphics", system.graphics ?? "unknown"],
     ...(system.mangohud ? [["Overlay", system.mangohud]] : []),
-    ["Speech pace", `${wpmEnabled ? "on" : "off"}, speech model ${modelPresent === true ? "present" : modelPresent === false ? "not downloaded" : modelPresent}`],
+    ["Transcribe", `${wpmEnabled ? "on" : "off"}, speech model ${modelPresent === true ? "present" : modelPresent === false ? "not downloaded" : modelPresent}`],
     ["Camera", camera],
     ["Microphone", `${microphone}, gain ${settings.micGainDb > 0 ? `+${settings.micGainDb} dB` : "off"}`],
     ["Recording", `${settings.quality}p`],

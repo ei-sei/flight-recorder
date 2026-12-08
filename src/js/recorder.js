@@ -1339,7 +1339,7 @@ export function renderReviewDetails(attempt) {
       reviewTranscriptSettingsBtn.hidden = true;
     } else {
       reviewTranscriptEmptyText.textContent =
-        "No transcript for this attempt. Turn on Speech pace (WPM) to capture one for your next recording.";
+        "No transcript for this attempt. Turn on Transcribe to capture one for your next recording.";
       reviewTranscriptSettingsBtn.hidden = false;
     }
     // Static text on a job with no progress to report reads as stalled. The
@@ -1656,7 +1656,7 @@ async function initPrepNotesResize() {
 // Short by design: this line is restored after a download finishes, and the
 // full explanation now lives in the ⓘ tooltip beside the label rather than
 // as three lines of prose under the switch.
-const WHISPER_WPM_HINT = "Measure your speaking pace after recording.";
+const WHISPER_WPM_HINT = "Transcribe your recording after you stop, with a speaking-pace estimate.";
 
 async function initWpmToggle() {
   wpmToggleHint.textContent = WHISPER_WPM_HINT;
@@ -1694,7 +1694,7 @@ async function initWpmToggle() {
       const confirmed = await showConfirm({
         title: "Download speech model?",
         message:
-          "Speech pace (WPM) needs a one-time ~80MB download (a local speech-to-text model). After that, it runs fully on this device - nothing is uploaded per recording.",
+          "Transcribe needs a one-time ~80MB download (a local speech-to-text model). After that, it runs fully on this device - nothing is uploaded per recording.",
         confirmLabel: "Download",
         keepOpenOnConfirm: true,
       });
@@ -1730,7 +1730,7 @@ async function initWpmToggle() {
         // vanish and leave them to notice the toggle is now enabled.
         await finishModal({
           title: "Speech model downloaded",
-          message: "Speech pace (WPM) is ready to use.",
+          message: "Transcribe is ready to use.",
         });
       } catch (err) {
         console.error("Failed to download speech model", err);
@@ -1766,12 +1766,14 @@ async function initTranscriptPromptToggle() {
   transcriptPromptToggleInput.checked = transcriptPromptEnabled;
   transcriptPromptTextInput.value = transcriptPromptText;
   transcriptPromptTextInput.disabled = !transcriptPromptEnabled;
+  autosizeTextarea(transcriptPromptTextInput);
 
   transcriptPromptToggleInput.addEventListener("change", () => {
     transcriptPromptEnabled = transcriptPromptToggleInput.checked;
     transcriptPromptTextInput.disabled = !transcriptPromptEnabled;
     setTranscriptPromptEnabled(transcriptPromptEnabled);
   });
+  transcriptPromptTextInput.addEventListener("input", () => autosizeTextarea(transcriptPromptTextInput));
   transcriptPromptTextInput.addEventListener("blur", () => {
     transcriptPromptText = transcriptPromptTextInput.value;
     setTranscriptPromptText(transcriptPromptText);

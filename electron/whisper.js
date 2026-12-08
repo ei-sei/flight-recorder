@@ -36,7 +36,7 @@ const MODEL = {
 };
 
 const MISSING_MODEL_ERROR =
-  "the speech model isn't on this device - turn Speech pace (WPM) off and on again in Settings to download it";
+  "the speech model isn't on this device - turn Transcribe off and on again in Settings to download it";
 
 // Nothing else stands between a stalled connection and a progress dialog
 // with no cancel button. The stall timeout restarts with every chunk, so a
