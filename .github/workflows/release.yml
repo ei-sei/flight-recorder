@@ -39,8 +39,32 @@ jobs:
       # empty "What's Changed" (just a bare compare link) every time. Build
       # real notes from the commit log instead, since that's what actually
       # exists in this workflow.
+      # The Assets list below is a flat, alphabetical dump of every file the
+      # build produces - installers alongside .blockmap/.yml/update-manifest
+      # files that only electron-updater reads, never a person. Someone
+      # looking for "the Windows one" has no way to tell those apart without
+      # already knowing the project's file-naming scheme. A short table at
+      # the top of the notes, naming the one file each platform actually
+      # needs, fixes that without touching what the build produces - every
+      # other file still has to ship, since the auto-updater reads them.
       - name: build release notes from commit log
         run: |
+          VERSION="${GITHUB_REF_NAME#v}"
+          {
+            echo "## Downloads"
+            echo ""
+            echo "| Platform | File |"
+            echo "|---|---|"
+            echo "| Windows | [flight-recorder-${VERSION}-setup.exe](https://github.com/$GITHUB_REPOSITORY/releases/download/$GITHUB_REF_NAME/flight-recorder-${VERSION}-setup.exe) |"
+            echo "| macOS (Apple Silicon) | [flight-recorder-${VERSION}-arm64.dmg](https://github.com/$GITHUB_REPOSITORY/releases/download/$GITHUB_REF_NAME/flight-recorder-${VERSION}-arm64.dmg) |"
+            echo "| macOS (Intel) | [flight-recorder-${VERSION}-x64.dmg](https://github.com/$GITHUB_REPOSITORY/releases/download/$GITHUB_REF_NAME/flight-recorder-${VERSION}-x64.dmg) |"
+            echo "| Linux (any distro) | [flight-recorder-${VERSION}.AppImage](https://github.com/$GITHUB_REPOSITORY/releases/download/$GITHUB_REF_NAME/flight-recorder-${VERSION}.AppImage) - no install step, just run it |"
+            echo "| Linux (Debian/Ubuntu) | [flight-recorder_${VERSION}_amd64.deb](https://github.com/$GITHUB_REPOSITORY/releases/download/$GITHUB_REF_NAME/flight-recorder_${VERSION}_amd64.deb) |"
+            echo "| Linux (Fedora/openSUSE) | [flight-recorder-${VERSION}.x86_64.rpm](https://github.com/$GITHUB_REPOSITORY/releases/download/$GITHUB_REF_NAME/flight-recorder-${VERSION}.x86_64.rpm) |"
+            echo ""
+            echo "Everything else under Assets below (.blockmap, .yml, update-manifest.json) is read by the in-app updater, not something to download by hand."
+            echo ""
+          } > notes.md
           PREV_TAG=$(git tag --sort=-v:refname | grep -vFx "$GITHUB_REF_NAME" | head -1)
           if [ -n "$PREV_TAG" ]; then
             {
@@ -56,9 +80,9 @@ jobs:
               echo ""
               echo ""
               echo "**Full Changelog**: https://github.com/$GITHUB_REPOSITORY/compare/$PREV_TAG...$GITHUB_REF_NAME"
-            } > notes.md
+            } >> notes.md
           else
-            echo "Initial release." > notes.md
+            echo "Initial release." >> notes.md
           fi
 
       - name: create draft release
