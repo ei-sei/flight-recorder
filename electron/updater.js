@@ -12,7 +12,6 @@ import updaterPkg from "electron-updater";
 import pkg from "../package.json" with { type: "json" };
 
 import { verifyUpdateInfo } from "./update-manifest.js";
-import { installLinuxPackageAsync } from "./linux-privileged-install.js";
 
 const { autoUpdater } = updaterPkg;
 
@@ -81,15 +80,20 @@ export function createUpdater() {
       // quitAndInstall() - that updater starts the new process *itself*,
       // before this one has quit, which would otherwise find the single-
       // instance lock still held and quit straight away, leaving no app
-      // running at all. A .deb/.rpm install is nothing like that: it goes
-      // through installLinuxPackageAsync below, which relaunches and quits
-      // itself once the install finishes, the same end state quitAndInstall()
-      // reaches - so there's no pre-quit race to protect against here.
+      // running at all. A .deb/.rpm install is nothing like that: it shells
+      // out to dnf/apt (via pkexec - a real password prompt) and only calls
+      // app.relaunch() once that finishes, so there's no pre-quit race to
+      // protect against. Destroying the window first there just made an
+      // install that can take a while, and can need a password typed into a
+      // system dialog, look exactly like the app had crashed - gone, with
+      // nothing left on screen explaining why.
       const isAppImage = Boolean(process.env.APPIMAGE);
       onProgress?.({
         installing: true,
         // The pkexec/sudo prompt is a real system dialog - easy to miss if
-        // nothing warned it was coming.
+        // nothing warned it was coming, since the window behind it stops
+        // responding (the install itself blocks this process) until it's
+        // answered.
         message: isAppImage
           ? undefined
           : "Installing update… you may be asked for your password to finish installing it.",
@@ -112,16 +116,10 @@ export function createUpdater() {
           autoUpdater.quitAndInstall(true, true);
         });
       } else {
-        // electron-updater's own RpmUpdater/DebUpdater.doInstall() runs this
-        // same install via spawnSync, which blocks this process's event loop
-        // for however long dnf/apt (and the password prompt) take - long
-        // enough that the OS flags the window "Not Responding", even though
-        // it always finishes correctly. installLinuxPackageAsync runs the
-        // identical privileged install (reusing electron-updater's own
-        // sudo/package-manager detection) via async spawn instead, so the
-        // window stays responsive, then relaunches and quits itself - the
-        // same end state quitAndInstall(true, true) would reach.
-        await installLinuxPackageAsync(autoUpdater);
+        // Left running (and visible) through the install - see above. Once
+        // it's done, quitAndInstall() calls app.relaunch() then app.quit()
+        // itself, which closes this window normally.
+        autoUpdater.quitAndInstall(true, true);
       }
     },
   };
