@@ -894,7 +894,7 @@ textarea {
   /* A bit more than .recorder-panel's own 10px gap once this wraps to a
      second line - the panel gap alone read as cramped against the record
      button right underneath it. */
-  margin-bottom: 4px;
+  margin-bottom: 10px;
 }
 
 .viewfinder-meta {
