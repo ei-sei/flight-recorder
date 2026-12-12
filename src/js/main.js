@@ -17,6 +17,8 @@ import {
   listDevices,
   applyRecordingSettings,
   applyMicGain,
+  isReviewingNow,
+  typeIntoReviewNotes,
 } from "./recorder.js";
 import {
   initAttempts,
@@ -26,6 +28,7 @@ import {
   updateAttemptNotes,
   updateAttemptScore,
   getAttemptCount,
+  selectAdjacentAttempt,
 } from "./attempts.js";
 import { initCategories } from "./categories.js";
 import {
@@ -800,6 +803,38 @@ function initWindowControls() {
   document.getElementById("win-close").addEventListener("click", () => closeWindow());
 }
 
+// Two keyboard shortcuts over the attempt log, both only while focus isn't
+// already in some other text field (so they never fight normal typing/arrow
+// movement in, say, the prep notes or the "Add a question" box) and never
+// while a modal is up (Escape/Enter there matter more than these do).
+//
+// Up/Down cycles through the attempts currently on screen - this works
+// whether or not one is being reviewed yet. Typing a plain character while
+// reviewing one sends it straight to that attempt's notes field, the same
+// "just start typing" shortcut a search box gets elsewhere, so a few words
+// of notes don't need a click into the field first.
+function initAttemptLogShortcuts() {
+  document.addEventListener("keydown", (event) => {
+    if (document.querySelector(".modal-overlay:not([hidden])")) return;
+
+    const active = document.activeElement;
+    const isEditable =
+      active && (active.tagName === "INPUT" || active.tagName === "TEXTAREA" || active.isContentEditable);
+    if (isEditable) return;
+
+    if (event.key === "ArrowDown" || event.key === "ArrowUp") {
+      event.preventDefault();
+      selectAdjacentAttempt(event.key === "ArrowDown" ? 1 : -1);
+      return;
+    }
+
+    if (isReviewingNow() && event.key.length === 1 && !event.ctrlKey && !event.metaKey && !event.altKey) {
+      event.preventDefault();
+      typeIntoReviewNotes(event.key);
+    }
+  });
+}
+
 async function init() {
   // The webview's native context menu reads as a website, not a desktop app
   // (Back, Save image as, Translate, "send tab to your devices", ...), so
@@ -833,6 +868,7 @@ async function init() {
   initLogPanelToggle();
   initPanelResize();
   initRail();
+  initAttemptLogShortcuts();
 
   // Read-only store lookups, so they can overlap. getAttempts/getQuestions
   // below are deliberately left sequential - both can write (the Behavioural

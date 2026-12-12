@@ -1354,6 +1354,25 @@ export function renderReviewDetails(attempt) {
   updateViewfinderSize();
 }
 
+export function isReviewingNow() {
+  return isReviewing;
+}
+
+// Lets main.js's global keydown handler redirect an ordinary typed character
+// into the notes field without the user clicking into it first - the same
+// "just start typing" shortcut a search box gets in other apps. Appends
+// rather than replacing (typing is rarely the first thing written on a
+// review) and reuses the review textarea's own autosize rather than waiting
+// for its oninput handler, since setting .value directly doesn't fire one.
+export function typeIntoReviewNotes(char) {
+  if (!isReviewing) return;
+  reviewNotesInput.focus();
+  const end = reviewNotesInput.value.length;
+  reviewNotesInput.value += char;
+  reviewNotesInput.setSelectionRange(end + 1, end + 1);
+  autosizeTextarea(reviewNotesInput);
+}
+
 export function exitReviewMode() {
   if (!isReviewing) return;
 

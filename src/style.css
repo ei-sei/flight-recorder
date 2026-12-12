@@ -2020,6 +2020,12 @@ textarea {
   padding: 5px 7px;
   line-height: 1.4;
   overflow: hidden;
+  /* Read-only preview, not an editor - readOnly/tabIndex=-1 only stop typing,
+     not a click taking focus. A click here used to steal focus from the
+     review pane's real notes field, which silently broke the "just start
+     typing" shortcut (the keydown handler saw an editable element focused
+     and backed off). Clicks now pass straight through to the row underneath. */
+  pointer-events: none;
 }
 
 /* Footer */

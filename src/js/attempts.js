@@ -36,6 +36,10 @@ let attempts = [];
 let activeFilterCategoryId = "All";
 let selectedQuestion = null;
 let reviewingId = null;
+// The exact rows on screen right now, in order - kept in step with render()
+// so Up/Down cycles through what's actually visible under the current
+// filter/question selection, not every attempt ever recorded.
+let visibleAttempts = [];
 let onPlay = () => {};
 let onExitReview = () => {};
 let onReviewingAttemptUpdated = () => {};
@@ -175,14 +179,30 @@ async function updateAttempt(id, patch) {
   if (!attempt) return;
   Object.assign(attempt, patch);
   await saveAttempts(attempts);
-  render();
 
-  // render() only rebuilds this list. If the attempt being changed is the one
-  // open in the review pane, that pane is now showing stale data - which
-  // matters most for transcription, since it lands seconds after the attempt
-  // is saved and the pane would otherwise sit on "Transcribing…" forever.
-  // Re-entering review isn't an option: it reloads the video element and
-  // restarts playback.
+  // Was a full render() - rebuilding every row for a notes edit or a star
+  // click tore down and recreated the very <li> a click might be mid-gesture
+  // on. Blurring the notes field (e.g. by clicking a different attempt row)
+  // fires this save, and if the rebuild lands between that row's mousedown
+  // and its click, the browser has nothing left to dispatch the click to -
+  // the row the user just clicked silently eats it, and only a second click
+  // (now on the freshly built row) registers. Updating the one changed row's
+  // notes/stars in place, the same surgical treatment setReviewingHighlight
+  // already gets, leaves every other row's nodes - and the one just
+  // clicked - alone.
+  const item = listEl.querySelector(`[data-attempt-id="${id}"]`);
+  if (item) {
+    const notesEl = item.querySelector(".attempt-item-notes");
+    if (notesEl) notesEl.value = attempt.notes;
+    const starsEl = item.querySelector(".stars");
+    if (starsEl) renderStars(starsEl, attempt.score, null, true);
+  }
+
+  // If the attempt being changed is the one open in the review pane, that
+  // pane is now showing stale data - which matters most for transcription,
+  // since it lands seconds after the attempt is saved and the pane would
+  // otherwise sit on "Transcribing…" forever. Re-entering review isn't an
+  // option: it reloads the video element and restarts playback.
   if (id === reviewingId) onReviewingAttemptUpdated(attempt);
 }
 
@@ -568,6 +588,8 @@ function render() {
     subtitleEl.textContent = "Showing all attempts";
   }
 
+  visibleAttempts = filtered;
+
   if (filtered.length === 0) {
     const empty = document.createElement("li");
     empty.className = "attempt-list-empty";
@@ -640,6 +662,31 @@ export function getAttemptCount() {
 
 export function clearReviewing() {
   setReviewingHighlight(null);
+}
+
+// Up/Down cycling, driven from main.js's global keydown handler. Walks
+// whatever's on screen right now (visibleAttempts, same order as the rows),
+// not the unfiltered attempts array - so it never jumps to a row the current
+// filter/question selection is hiding. With nothing reviewed yet, Down starts
+// at the top row and Up starts at the bottom, same as a fresh arrow-key press
+// in any list control.
+export function selectAdjacentAttempt(direction) {
+  if (visibleAttempts.length === 0) return;
+
+  const currentIndex = visibleAttempts.findIndex((a) => a.id === reviewingId);
+  const nextIndex =
+    currentIndex === -1
+      ? direction > 0
+        ? 0
+        : visibleAttempts.length - 1
+      : Math.min(Math.max(currentIndex + direction, 0), visibleAttempts.length - 1);
+
+  const attempt = visibleAttempts[nextIndex];
+  if (attempt.id === reviewingId) return;
+
+  setReviewingHighlight(attempt.id);
+  onPlay(attempt, computeAttemptNumbers().get(attempt.id));
+  listEl.querySelector(`[data-attempt-id="${attempt.id}"]`)?.scrollIntoView({ block: "nearest" });
 }
 
 export async function initAttempts(options = {}) {
