@@ -1745,6 +1745,8 @@ textarea {
 
 .attempt-item.reviewing {
   border-color: var(--accent-glow);
+  border-left: 3px solid var(--accent);
+  padding-left: 8px;
   background-color: var(--accent-dim);
   box-shadow: 0 0 16px -6px var(--accent-glow);
 }
