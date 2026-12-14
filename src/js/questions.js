@@ -563,11 +563,11 @@ export function selectQuestionById(id, options) {
 
   // Only used to sync the sidebar before entering review mode for an
   // attempt (see onPlay in main.js) - skip if already selected, since
-  // onSelectionChange also exits review mode, and re-firing it here (right
-  // before re-entering review) races enterReviewMode's video setup against
-  // exitReviewMode's fire-and-forget camera restore. Unlike a direct
-  // sidebar click (selectQuestion below), this path never needs to force
-  // an exit back to the live view.
+  // there's nothing to sync. Unlike a direct sidebar click (selectQuestion
+  // below), this path never needs to force an exit back to the live view -
+  // callers pass exitReview: false in options for exactly that reason (see
+  // handleQuestionSelectionChange in main.js for what went wrong when this
+  // used to exit review mode on every call, not just a changed selection).
   if (id === selectedId) return;
 
   // The sidebar's own category tab does still move - the question has to be

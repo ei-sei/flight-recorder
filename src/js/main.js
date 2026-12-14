@@ -260,13 +260,28 @@ function tickClock() {
 // attempt log to it; having one selected as a side effect of clicking a video
 // in that same log should leave the log alone, or the list reorganises itself
 // under the cursor that just clicked it.
-function handleQuestionSelectionChange(question, { filterAttemptLog = true } = {}) {
-  // No-ops if not currently reviewing (including the reverse path, where
-  // onPlay selects the attempt's question before entering review mode -
-  // isReviewing is still false at that point). Picking a different question
-  // from the sidebar while reviewing an attempt should return to the live
-  // camera view instead of leaving the reviewed video showing.
-  exitReviewMode();
+//
+// `exitReview` is the same distinction for review mode itself. It used to
+// always exit - the comment here claimed that was harmless because onPlay's
+// own sync call happens "before entering review mode, isReviewing is still
+// false at that point", which is only true the first time a video is opened.
+// Clicking (or arrow-cycling) from one attempt straight to another whose
+// question differs calls this again while *already* reviewing, so that
+// exitReviewMode() was real: it tore down review mode (wiping the attempt
+// log's reviewingId via onExitReview -> clearReviewing, so the highlight
+// vanished) and fired its own fire-and-forget camera restore, a moment
+// before enterReviewMode() for the next attempt put it right back into
+// review and left that restore's "Turning on camera…" placeholder text
+// stranded with nothing left to clear it - only a manual camera toggle
+// (a fresh, uncontested acquisition) did. Skipping the exit here, and
+// leaving onPlay to call enterReviewMode() straight after, keeps the
+// in-progress review (and its highlight) intact across a question change -
+// exactly what cycling through attempts of different questions needs.
+function handleQuestionSelectionChange(question, { filterAttemptLog = true, exitReview = true } = {}) {
+  // Picking a different question from the sidebar while reviewing an attempt
+  // should return to the live camera view instead of leaving the reviewed
+  // video showing - that direct pick is the one case this still exits for.
+  if (exitReview) exitReviewMode();
   currentQuestionEl.textContent = question ? question.text : "Select a question to begin.";
   setActiveQuestion(question);
   if (filterAttemptLog) setSelectedQuestion(question);
@@ -891,8 +906,13 @@ async function init() {
       // Selects the question in the sidebar so the record button and prep
       // notes follow the video being reviewed, but deliberately leaves the
       // attempt log's own filter and tab alone - the user clicked a row in
-      // that list and it should still be the list they clicked.
-      selectQuestionById(attempt.questionId, { filterAttemptLog: false });
+      // that list and it should still be the list they clicked. Also leaves
+      // review mode itself running (exitReview: false) - enterReviewMode()
+      // right below switches the video in place; exiting here first, for an
+      // attempt whose question differs from the one already selected, would
+      // tear down the very review session being switched into (see
+      // handleQuestionSelectionChange).
+      selectQuestionById(attempt.questionId, { filterAttemptLog: false, exitReview: false });
       enterReviewMode(attempt, attemptNumber);
     },
     onExitReview: exitReviewMode,
